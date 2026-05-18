@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: casa-control
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATA_DIR
+        value: /data
+      - key: DATABASE_PATH
+        value: /data/gestao_casa.db
+    disk:
+      name: casa-control-data
+      mountPath: /data
+      sizeGB: 1

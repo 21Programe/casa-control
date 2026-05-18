@@ -1,0 +1,1289 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Casa Control FullStack</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .glass { background: rgba(15, 23, 42, .84); border: 1px solid rgba(148,163,184,.18); backdrop-filter: blur(18px); }
+    .page { display:none; }
+    .page.active { display:block; }
+    .confetti { position:fixed; top:-20px; width:10px; height:14px; border-radius:4px; animation:fall 1.8s linear forwards; z-index:9999; }
+    @keyframes fall { to { transform:translateY(110vh) rotate(720deg); opacity:0; } }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <div class="fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,rgba(34,211,238,.2),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,.2),transparent_35%)]"></div>
+
+  <section id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+  <div class="glass rounded-3xl p-6 w-full max-w-md">
+    <div class="text-center mb-6">
+      <div class="text-5xl mb-3">🏠</div>
+      <h1 class="text-3xl font-black">Casa Control</h1>
+      <p class="text-slate-400">Gestão residencial e financeira</p>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 mb-5 bg-slate-900 p-2 rounded-2xl">
+      <button
+        id="loginTab"
+        onclick="setAuthMode('login')"
+        class="px-4 py-3 rounded-xl bg-cyan-400 text-slate-950 font-black"
+      >
+        Entrar
+      </button>
+
+      <button
+        id="registerTab"
+        onclick="setAuthMode('register')"
+        class="px-4 py-3 rounded-xl text-slate-300 font-bold hover:bg-slate-800"
+      >
+        Criar Cadastro
+      </button>
+    </div>
+
+    <div id="loginBox" class="space-y-3">
+      <input
+        id="loginUser"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-cyan-300"
+        placeholder="Seu login"
+      >
+
+      <input
+        id="loginPass"
+        type="password"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-cyan-300"
+        placeholder="Sua senha"
+      >
+
+      <button
+        onclick="login()"
+        class="w-full px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-black hover:bg-cyan-300 transition"
+      >
+        Entrar no Sistema
+      </button>
+    </div>
+
+    <div id="registerBox" class="space-y-3 hidden">
+      <input
+        id="registerUser"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-purple-300"
+        placeholder="Crie seu login"
+      >
+
+      <input
+        id="registerPass"
+        type="password"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-purple-300"
+        placeholder="Crie sua senha"
+      >
+
+      <input
+        id="registerPassConfirm"
+        type="password"
+        class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-purple-300"
+        placeholder="Confirme sua senha"
+      >
+
+      <button
+        onclick="register()"
+        class="w-full px-5 py-3 rounded-2xl bg-purple-500 text-white font-black hover:bg-purple-400 transition"
+      >
+        Cadastrar e Entrar
+      </button>
+    </div>
+
+    <p id="authError" class="text-sm text-red-300 text-center mt-4"></p>
+
+    <p class="text-xs text-slate-500 text-center mt-5">
+      Seus dados ficam salvos no banco local SQLite do seu computador.
+    </p>
+  </div>
+</section>
+
+  <section id="appScreen" class="hidden">
+    <aside class="fixed left-0 top-0 h-screen w-72 glass hidden lg:block">
+      <div class="p-5 border-b border-slate-700">
+        <h1 class="text-2xl font-black">🏠 Casa Control</h1>
+        <p id="userLabel" class="text-sm text-slate-400 mt-1"></p>
+      </div>
+      <nav class="p-4 space-y-2">
+        <button onclick="showPage('dashboard')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">📊 Dashboard</button>
+        <button onclick="showPage('financeiro')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">💸 Contas</button>
+        <button onclick="showPage('receitas')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">💰 Receitas</button>
+        <button onclick="showPage('compras')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">🛒 Compras</button>
+        <button onclick="showPage('cardapio')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">🍲 Cardápio IA</button>
+        <button onclick="showPage('casa')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">✨ Casa</button>
+        <button onclick="showPage('cerebro')" class="nav w-full text-left px-4 py-3 rounded-2xl hover:bg-cyan-400/10">🧠 Cérebro</button>
+      </nav>
+      <div class="absolute bottom-0 left-0 right-0 p-4">
+        <button onclick="logout()" class="w-full px-4 py-3 rounded-2xl bg-red-500/10 text-red-300 hover:bg-red-500/20">Sair</button>
+      </div>
+    </aside>
+
+    <header class="lg:hidden sticky top-0 z-30 glass p-4 flex justify-between items-center">
+      <strong>🏠 Casa Control</strong>
+      <select onchange="showPage(this.value)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+        <option value="dashboard">Dashboard</option>
+        <option value="financeiro">Contas</option>
+        <option value="receitas">Receitas</option>
+        <option value="compras">Compras</option>
+        <option value="cardapio">Cardápio IA</option>
+        <option value="casa">Casa</option>
+        <option value="cerebro">Cérebro</option>
+      </select>
+    </header>
+
+    <main class="lg:ml-72 p-4 sm:p-6 max-w-7xl space-y-6">
+      <section id="dashboard" class="page active space-y-6">
+        <h2 class="text-3xl font-black">Dashboard</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Total Contas</p><h3 id="dashBills" class="text-3xl font-black mt-2">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Mercado</p><h3 id="dashMarket" class="text-3xl font-black mt-2 text-cyan-300">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Dívidas do mês</p><h3 id="dashDebtTotal" class="text-3xl font-black mt-2 text-red-300">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Receita bruta</p><h3 id="dashIncomeTotal" class="text-3xl font-black mt-2 text-emerald-300">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Falta pagar</p><h3 id="dashRemaining" class="text-3xl font-black mt-2 text-amber-300">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Receita recebida</p><h3 id="dashIncomeReceived" class="text-3xl font-black mt-2 text-lime-300">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Sobra pagando tudo</p><h3 id="dashNetAfterAll" class="text-3xl font-black mt-2 text-purple-300">R$ 0,00</h3></div>
+          <div class="glass rounded-3xl p-5"><p class="text-slate-400 text-sm">Consumidos</p><h3 id="dashConsumed" class="text-3xl font-black mt-2 text-blue-300">0</h3></div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="glass rounded-3xl p-5">
+            <h3 class="text-xl font-bold mb-3">Limite do mês</h3>
+            <div class="flex gap-2 mb-4">
+              <input id="limitInput" type="number" class="flex-1 px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Limite mensal">
+              <button onclick="saveLimit()" class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-bold">Salvar</button>
+            </div>
+            <div class="h-5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="limitBar" class="h-full bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full" style="width:0%"></div>
+            </div>
+            <p id="limitText" class="text-sm text-slate-400 mt-3"></p>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <h3 class="text-xl font-bold mb-3">Divisão do orçamento</h3>
+            <canvas id="budgetChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5">
+          <h3 class="text-xl font-bold mb-4">Sugestões automáticas</h3>
+          <div id="dashSuggestions" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      
+<section id="receitas" class="page space-y-6">
+        <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+          <div>
+            <h2 class="text-3xl font-black">Receitas do Mês</h2>
+            <p class="text-slate-400 mt-1">Cadastre pagamento, adiantamento, VR, VT e valores extras.</p>
+          </div>
+
+          <div class="glass rounded-3xl p-4 flex flex-col sm:flex-row gap-3 sm:items-center">
+            <label class="text-sm text-slate-400">Mês/Ano</label>
+            <input
+              id="incomeMonth"
+              type="month"
+              class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-emerald-300"
+              onchange="changeIncomeMonth(this.value)"
+            >
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Receita bruta prevista</p>
+            <h3 id="incomeSummaryTotal" class="text-3xl font-black mt-2 text-emerald-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Já recebido</p>
+            <h3 id="incomeSummaryReceived" class="text-3xl font-black mt-2 text-lime-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">A receber</p>
+            <h3 id="incomeSummaryPending" class="text-3xl font-black mt-2 text-amber-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Entradas recebidas</p>
+            <h3 id="incomeSummaryCount" class="text-3xl font-black mt-2 text-cyan-300">0/0</h3>
+          </div>
+        </div>
+
+        <form onsubmit="addIncome(event)" class="glass rounded-3xl p-5 grid grid-cols-1 md:grid-cols-6 gap-3">
+          <select id="incomeSource" required class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none md:col-span-1">
+            <option value="Pagamento">Pagamento</option>
+            <option value="Adiantamento">Adiantamento</option>
+            <option value="VR">VR</option>
+            <option value="VT">VT</option>
+            <option value="Extra">Extra</option>
+            <option value="Outro">Outro</option>
+          </select>
+
+          <input id="incomeValue" required type="number" step="0.01" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Valor">
+          <input id="incomeFormMonth" type="month" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none">
+          <input id="incomeNote" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none md:col-span-2" placeholder="Observação opcional">
+
+          <button class="px-5 py-3 rounded-2xl bg-emerald-400 text-slate-950 font-bold">Adicionar Receita</button>
+        </form>
+
+        <div class="glass rounded-3xl overflow-hidden">
+          <div class="p-5 border-b border-slate-800">
+            <h3 class="text-xl font-bold">Entradas do mês</h3>
+            <p class="text-sm text-slate-400">Marque como recebido quando o dinheiro cair.</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[860px] text-left">
+              <thead class="bg-slate-900">
+                <tr>
+                  <th class="p-4">Fonte</th>
+                  <th class="p-4">Mês/Ano</th>
+                  <th class="p-4">Valor</th>
+                  <th class="p-4">Observação</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="incomeTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="financeiro" class="page space-y-6">
+        <div class="flex flex-col xl:flex-row xl:items-end xl:justify-between gap-4">
+          <div>
+            <h2 class="text-3xl font-black">Contas do Mês</h2>
+            <p class="text-slate-400 mt-1">Controle por mês e ano, com histórico salvo.</p>
+          </div>
+
+          <div class="glass rounded-3xl p-4 flex flex-col sm:flex-row gap-3 sm:items-center">
+            <label class="text-sm text-slate-400">Mês/Ano</label>
+            <input
+              id="billMonth"
+              type="month"
+              class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none focus:border-cyan-300"
+              onchange="changeBillMonth(this.value)"
+            >
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Total do mês</p>
+            <h3 id="billSummaryTotal" class="text-3xl font-black mt-2">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Já pago</p>
+            <h3 id="billSummaryPaid" class="text-3xl font-black mt-2 text-emerald-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Falta pagar</p>
+            <h3 id="billSummaryRemaining" class="text-3xl font-black mt-2 text-amber-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Contas pagas</p>
+            <h3 id="billSummaryCount" class="text-3xl font-black mt-2 text-cyan-300">0/0</h3>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <button
+            onclick="closeBillMonth()"
+            class="px-5 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-purple-500 text-slate-950 font-black hover:scale-[1.01] transition"
+          >
+            ✅ Pronto, já coloquei todas as contas
+          </button>
+
+          <button
+            onclick="renderBillHistory()"
+            class="px-5 py-4 rounded-2xl bg-slate-800 text-slate-100 font-bold hover:bg-slate-700 transition"
+          >
+            📚 Ver meses memorizados
+          </button>
+        </div>
+
+        <form onsubmit="addBill(event)" class="glass rounded-3xl p-5 grid grid-cols-1 md:grid-cols-5 gap-3">
+          <input id="billName" required class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Nome da conta">
+          <input id="billValue" required type="number" step="0.01" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Valor">
+          <input id="billDue" type="text" inputmode="numeric" maxlength="10" oninput="maskDate(this)" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Vencimento: dd/mm/aaaa">
+          <input id="billFormMonth" type="month" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none">
+          <button class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-bold">Adicionar</button>
+        </form>
+
+        <div class="glass rounded-3xl overflow-hidden">
+          <div class="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold">Lista de contas</h3>
+              <p class="text-sm text-slate-400">Agora cada conta fica ligada ao mês/ano escolhido.</p>
+            </div>
+            <button onclick="renderBills()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">Atualizar soma</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[860px] text-left">
+              <thead class="bg-slate-900">
+                <tr>
+                  <th class="p-4">Conta</th>
+                  <th class="p-4">Mês/Ano</th>
+                  <th class="p-4">Valor</th>
+                  <th class="p-4">Vencimento</th>
+                  <th class="p-4">Status</th>
+                  <th class="p-4">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="billsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-xl font-bold">Histórico de meses memorizados</h3>
+              <p class="text-sm text-slate-400">Aqui aparecem os meses fechados pelo botão “Pronto”.</p>
+            </div>
+            <button onclick="renderBillHistory()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">Carregar histórico</button>
+          </div>
+
+          <div id="billHistoryList" class="space-y-3"></div>
+          <div id="billHistoryDetail" class="mt-5"></div>
+        </div>
+      </section>
+
+      <section id="compras" class="page space-y-6">
+        <h2 class="text-3xl font-black">Compras do Mês</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Total da compra</p>
+            <h3 id="shopSummaryAll" class="text-3xl font-black mt-2 text-cyan-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Estoque atual</p>
+            <h3 id="shopSummaryStock" class="text-3xl font-black mt-2 text-emerald-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Itens gastos</p>
+            <h3 id="shopSummaryConsumed" class="text-3xl font-black mt-2 text-amber-300">R$ 0,00</h3>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <p class="text-slate-400 text-sm">Quantidade de itens</p>
+            <h3 id="shopSummaryCount" class="text-3xl font-black mt-2 text-purple-300">0</h3>
+          </div>
+        </div>
+
+        <form onsubmit="addShopping(event)" class="glass rounded-3xl p-5 grid grid-cols-1 md:grid-cols-6 gap-3">
+          <input id="shopName" required onblur="searchPriceAgent(false)" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none md:col-span-2" placeholder="Item. Ex: arroz">
+          <input id="shopQty" required class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Quantidade">
+          <input id="shopValue" type="number" step="0.01" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Valor automático/manual">
+          <button type="button" onclick="searchPriceAgent(true)" class="px-5 py-3 rounded-2xl bg-emerald-400 text-slate-950 font-bold">Buscar preço</button>
+          <button class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-bold">Adicionar</button>
+        </form>
+
+        <div id="priceAgentBox" class="hidden glass rounded-3xl p-5 border border-emerald-300/20"></div>
+        <div class="glass rounded-3xl p-4 flex flex-wrap gap-3">
+          <button onclick="setShopTab('stock')" class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-bold">Estoque Atual</button>
+          <button onclick="setShopTab('consumed')" class="px-5 py-3 rounded-2xl bg-slate-800">Gastos</button>
+          <button onclick="renderSuggestions()" class="px-5 py-3 rounded-2xl bg-slate-800">Sugestões</button>
+          <button onclick="saveMonthBase()" class="px-5 py-3 rounded-2xl bg-purple-500/20 text-purple-200 border border-purple-400/20">Salvar mês como base</button>
+        </div>
+        <div id="shoppingList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      
+<section id="cardapio" class="page space-y-6">
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div>
+            <h2 class="text-3xl font-black">Cardápio IA do Dia</h2>
+            <p class="text-slate-400 mt-1">O Cérebro usa o estoque atual e gera 3 a 4 receitas por dia.</p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button onclick="loadTodayRecipes()" class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-black">Ver receitas de hoje</button>
+            <button onclick="regenerateRecipes()" class="px-5 py-3 rounded-2xl bg-purple-500/30 text-purple-100 border border-purple-400/20 font-bold">Gerar de novo</button>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-bold">Funcionamento diário</h3>
+              <p class="text-sm text-slate-400">Ao abrir esta tela, se ainda não existir receita para hoje, o sistema gera automaticamente e memoriza.</p>
+            </div>
+            <div id="recipeDayLabel" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-300">Hoje</div>
+          </div>
+        </div>
+
+        <div id="recipeList" class="grid grid-cols-1 xl:grid-cols-2 gap-4"></div>
+
+        <div class="glass rounded-3xl p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-xl font-bold">Histórico de cardápios</h3>
+              <p class="text-sm text-slate-400">Veja os dias anteriores já gerados.</p>
+            </div>
+            <button onclick="loadRecipeHistory()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">Atualizar histórico</button>
+          </div>
+
+          <div id="recipeHistory" class="space-y-3"></div>
+          <div id="recipeHistoryDetail" class="mt-5"></div>
+        </div>
+      </section>
+
+      <section id="cerebro" class="page space-y-6">
+        <h2 class="text-3xl font-black">Cérebro da Casa</h2>
+        <p class="text-slate-400">Assistente local para analisar receitas, dívidas, compras e sobra do mês.</p>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+          <div class="glass rounded-3xl p-5 xl:col-span-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <h3 class="text-xl font-bold">Diagnóstico inteligente</h3>
+                <p class="text-sm text-slate-400">Funciona com regras locais e usa Ollama se estiver rodando.</p>
+              </div>
+              <button onclick="loadBrainAdvice()" class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-black">Analisar agora</button>
+            </div>
+
+            <pre id="brainAdvice" class="mt-5 whitespace-pre-wrap rounded-2xl bg-slate-950 border border-slate-700 p-4 text-slate-200 min-h-48">Clique em "Analisar agora".</pre>
+          </div>
+
+          <div class="glass rounded-3xl p-5">
+            <h3 class="text-xl font-bold">Status da IA</h3>
+            <div id="brainStatus" class="mt-4 rounded-2xl bg-slate-950 border border-slate-700 p-4 text-slate-300">Verificando...</div>
+            <div class="mt-5 rounded-2xl bg-purple-500/10 border border-purple-400/20 p-4">
+              <p class="font-bold text-purple-200">Modelo pequeno recomendado</p>
+              <code class="block mt-3 text-xs bg-slate-950 p-3 rounded-xl">ollama pull gemma2:2b</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="casa" class="page space-y-6">
+        <h2 class="text-3xl font-black">Coisas para a Casa</h2>
+        <form onsubmit="addWish(event)" class="glass rounded-3xl p-5 grid grid-cols-1 md:grid-cols-4 gap-3">
+          <input id="wishName" required class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Item">
+          <input id="wishValue" type="number" step="0.01" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Valor">
+          <input id="wishLink" class="px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 outline-none" placeholder="Link">
+          <button class="px-5 py-3 rounded-2xl bg-cyan-400 text-slate-950 font-bold">Adicionar</button>
+        </form>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="glass rounded-3xl p-5"><h3 class="text-xl font-bold mb-4">Wishlist</h3><div id="wishList" class="space-y-3"></div></div>
+          <div class="glass rounded-3xl p-5"><h3 class="text-xl font-bold mb-4">Conquistas da Casa</h3><div id="achievements" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div></div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <script>
+    let token = localStorage.getItem("casa_token") || "";
+    let user = null;
+    let chart = null;
+    let shopTab = "stock";
+    let selectedBillMonth = new Date().toISOString().slice(0, 7);
+    let selectedIncomeMonth = new Date().toISOString().slice(0, 7);
+
+    function money(v){ return Number(v || 0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
+    function safe(value){ const div=document.createElement("div"); div.textContent=String(value || ""); return div.innerHTML; }
+
+    async function request(path, options = {}) {
+      const res = await fetch(path, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+          ...(options.headers || {})
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Erro na requisição");
+      return data;
+    }
+
+    function showAuthError(msg){ document.getElementById("authError").textContent = msg; }
+
+    function setAuthMode(mode) {
+  const loginBox = document.getElementById("loginBox");
+  const registerBox = document.getElementById("registerBox");
+  const loginTab = document.getElementById("loginTab");
+  const registerTab = document.getElementById("registerTab");
+  const error = document.getElementById("authError");
+
+  error.textContent = "";
+
+  if (mode === "login") {
+    loginBox.classList.remove("hidden");
+    registerBox.classList.add("hidden");
+
+    loginTab.className = "px-4 py-3 rounded-xl bg-cyan-400 text-slate-950 font-black";
+    registerTab.className = "px-4 py-3 rounded-xl text-slate-300 font-bold hover:bg-slate-800";
+  } else {
+    loginBox.classList.add("hidden");
+    registerBox.classList.remove("hidden");
+
+    loginTab.className = "px-4 py-3 rounded-xl text-slate-300 font-bold hover:bg-slate-800";
+    registerTab.className = "px-4 py-3 rounded-xl bg-purple-500 text-white font-black";
+  }
+}
+
+async function register() {
+  try {
+    const username = document.getElementById("registerUser").value.trim();
+    const password = document.getElementById("registerPass").value.trim();
+    const confirmPassword = document.getElementById("registerPassConfirm").value.trim();
+
+    if (!username) {
+      showAuthError("Digite um login para cadastrar.");
+      return;
+    }
+
+    if (username.length < 3) {
+      showAuthError("O login precisa ter pelo menos 3 caracteres.");
+      return;
+    }
+
+    if (!password) {
+      showAuthError("Digite uma senha.");
+      return;
+    }
+
+    if (password.length < 4) {
+      showAuthError("A senha precisa ter pelo menos 4 caracteres.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      showAuthError("As senhas não conferem.");
+      return;
+    }
+
+    const data = await request("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        username,
+        password
+      })
+    });
+
+    token = data.token;
+    localStorage.setItem("casa_token", token);
+
+    await boot();
+
+  } catch (e) {
+    showAuthError(e.message);
+  }
+}
+
+async function login() {
+  try {
+    const username = document.getElementById("loginUser").value.trim();
+    const password = document.getElementById("loginPass").value.trim();
+
+    if (!username) {
+      showAuthError("Digite seu login.");
+      return;
+    }
+
+    if (!password) {
+      showAuthError("Digite sua senha.");
+      return;
+    }
+
+    const data = await request("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({
+        username,
+        password
+      })
+    });
+
+    token = data.token;
+    localStorage.setItem("casa_token", token);
+
+    await boot();
+
+  } catch (e) {
+    showAuthError(e.message);
+  }
+}
+
+    async function boot(){
+      if(!token) return;
+      try{
+        user = await request("/api/me");
+        document.getElementById("authScreen").classList.add("hidden");
+        document.getElementById("appScreen").classList.remove("hidden");
+        document.getElementById("userLabel").textContent = "Usuário: " + user.username;
+        await renderAll();
+      }catch{
+        localStorage.removeItem("casa_token");
+      }
+    }
+
+    function showPage(id){
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if(id === "dashboard") renderDashboard();
+      if(id === "financeiro") renderBills();
+      if(id === "receitas") renderIncomes();
+      if(id === "compras") renderShopping();
+      if(id === "cardapio") loadTodayRecipes();
+      if(id === "casa") renderWishlist();
+      if(id === "cerebro") renderBrainStatus();
+    }
+
+    async function renderAll(){
+      const billMonth = document.getElementById("billMonth");
+      const billFormMonth = document.getElementById("billFormMonth");
+      const incomeMonth = document.getElementById("incomeMonth");
+      const incomeFormMonth = document.getElementById("incomeFormMonth");
+      if (billMonth && !billMonth.value) billMonth.value = selectedBillMonth;
+      if (billFormMonth && !billFormMonth.value) billFormMonth.value = selectedBillMonth;
+      if (incomeMonth && !incomeMonth.value) incomeMonth.value = selectedIncomeMonth;
+      if (incomeFormMonth && !incomeFormMonth.value) incomeFormMonth.value = selectedIncomeMonth;
+      await renderDashboard();
+      await renderBills();
+      await renderIncomes();
+      await renderShopping();
+      await renderWishlist();
+    }
+
+    async function renderDashboard(){
+      const data = await request("/api/dashboard");
+      const suggestions = await request("/api/shopping/suggestions");
+
+      document.getElementById("dashBills").textContent = money(data.total_bills);
+      document.getElementById("dashRemaining").textContent = money(data.debt_remaining_total);
+      document.getElementById("dashMarket").textContent = money(data.market_total);
+      document.getElementById("dashConsumed").textContent = data.consumed_count;
+      document.getElementById("dashDebtTotal").textContent = money(data.debt_total);
+      document.getElementById("dashIncomeTotal").textContent = money(data.income_total);
+      document.getElementById("dashIncomeReceived").textContent = money(data.income_received_total);
+      document.getElementById("dashNetAfterAll").textContent = money(data.net_after_all);
+
+      if (data.net_after_all < 0) {
+        document.getElementById("dashNetAfterAll").className = "text-3xl font-black mt-2 text-red-300";
+      } else {
+        document.getElementById("dashNetAfterAll").className = "text-3xl font-black mt-2 text-emerald-300";
+      }
+
+      document.getElementById("limitInput").value = data.month_limit;
+
+      const percent = data.month_limit > 0 ? Math.min((data.spent_total / data.month_limit) * 100, 100) : 0;
+      const real = data.month_limit > 0 ? ((data.spent_total / data.month_limit) * 100).toFixed(1) : 0;
+      document.getElementById("limitBar").style.width = percent + "%";
+      document.getElementById("limitText").textContent = `Dívidas ${money(data.debt_total)} de ${money(data.month_limit)} (${real}%) • Sobra prevista: ${money(data.net_after_all)}`;
+
+      const list = document.getElementById("dashSuggestions");
+      list.innerHTML = suggestions.length
+        ? suggestions.map(i => `<div class="rounded-3xl bg-slate-900 border border-cyan-300/20 p-4"><strong>${safe(i.name)}</strong><p class="text-sm text-slate-400">${safe(i.reason)}</p></div>`).join("")
+        : `<div class="text-slate-400">Nenhuma sugestão ainda.</div>`;
+
+      const ctx = document.getElementById("budgetChart");
+      if(chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type:"doughnut",
+        data:{ labels:["Dívidas","Receita bruta"], datasets:[{ data:[data.debt_total,data.income_total], backgroundColor:["rgba(248,113,113,.85)","rgba(52,211,153,.85)"] }] },
+        options:{ plugins:{ legend:{ labels:{ color:"#e2e8f0" } } } }
+      });
+    }
+
+    async function saveLimit(){
+      const month_limit = Number(document.getElementById("limitInput").value || 0);
+      await request("/api/settings", { method:"PATCH", body:JSON.stringify({month_limit}) });
+      await renderDashboard();
+    }
+
+    
+function maskDate(input) {
+      let value = input.value.replace(/\D/g, "").slice(0, 8);
+
+      if (value.length >= 5) {
+        value = value.replace(/^(\d{2})(\d{2})(\d{1,4}).*/, "$1/$2/$3");
+      } else if (value.length >= 3) {
+        value = value.replace(/^(\d{2})(\d{1,2}).*/, "$1/$2");
+      }
+
+      input.value = value;
+    }
+
+    function changeIncomeMonth(month) {
+      if (!month) return;
+      selectedIncomeMonth = month;
+      const formMonth = document.getElementById("incomeFormMonth");
+      if (formMonth) formMonth.value = selectedIncomeMonth;
+      renderIncomes();
+    }
+
+    async function renderIncomes(){
+      const monthInput = document.getElementById("incomeMonth");
+      const formMonth = document.getElementById("incomeFormMonth");
+
+      if (monthInput && !monthInput.value) monthInput.value = selectedIncomeMonth;
+      if (formMonth && !formMonth.value) formMonth.value = selectedIncomeMonth;
+
+      const incomes = await request("/api/incomes?month_ref=" + encodeURIComponent(selectedIncomeMonth));
+      const summary = await request("/api/incomes/summary?month_ref=" + encodeURIComponent(selectedIncomeMonth));
+
+      document.getElementById("incomeSummaryTotal").textContent = money(summary.total);
+      document.getElementById("incomeSummaryReceived").textContent = money(summary.received_total);
+      document.getElementById("incomeSummaryPending").textContent = money(summary.pending_total);
+      document.getElementById("incomeSummaryCount").textContent = `${summary.received_count}/${summary.income_count}`;
+
+      const tbody = document.getElementById("incomeTable");
+      if (!incomes.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="p-6 text-center text-slate-400">
+              Nenhuma receita cadastrada para ${selectedIncomeMonth}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = incomes.map(i => `
+        <tr class="border-b border-slate-800">
+          <td class="p-4">
+            <select onchange="updateIncome(${i.id},{source:this.value})" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700">
+              ${["Pagamento","Adiantamento","VR","VT","Extra","Outro"].map(opt => `<option value="${opt}" ${i.source === opt ? "selected" : ""}>${opt}</option>`).join("")}
+            </select>
+          </td>
+          <td class="p-4"><input type="month" value="${i.month_ref || selectedIncomeMonth}" onchange="updateIncome(${i.id},{month_ref:this.value})" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></td>
+          <td class="p-4"><input type="number" step="0.01" value="${i.value}" onchange="updateIncome(${i.id},{value:Number(this.value)})" class="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></td>
+          <td class="p-4"><input value="${safe(i.note || "")}" onchange="updateIncome(${i.id},{note:this.value})" class="w-52 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></td>
+          <td class="p-4"><button onclick="updateIncome(${i.id},{received:${i.received ? "false" : "true"}})" class="px-4 py-2 rounded-xl font-bold ${i.received ? "bg-emerald-400 text-slate-950" : "bg-slate-800"}">${i.received ? "Recebido" : "A receber"}</button></td>
+          <td class="p-4"><button onclick="deleteIncome(${i.id})" class="px-4 py-2 rounded-xl bg-red-500/10 text-red-300">🗑️</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function addIncome(e){
+      e.preventDefault();
+
+      const monthRef = document.getElementById("incomeFormMonth").value || selectedIncomeMonth;
+
+      await request("/api/incomes", {
+        method:"POST",
+        body:JSON.stringify({
+          source:document.getElementById("incomeSource").value,
+          value:Number(document.getElementById("incomeValue").value || 0),
+          month_ref:monthRef,
+          received:false,
+          note:document.getElementById("incomeNote").value
+        })
+      });
+
+      selectedIncomeMonth = monthRef;
+
+      const monthInput = document.getElementById("incomeMonth");
+      if (monthInput) monthInput.value = selectedIncomeMonth;
+
+      e.target.reset();
+      document.getElementById("incomeFormMonth").value = selectedIncomeMonth;
+
+      await renderAll();
+    }
+
+    async function updateIncome(id, payload){
+      await request("/api/incomes/" + id, {
+        method:"PATCH",
+        body:JSON.stringify(payload)
+      });
+      await renderAll();
+    }
+
+    async function deleteIncome(id){
+      if(!confirm("Apagar esta receita?")) return;
+      await request("/api/incomes/" + id, {method:"DELETE"});
+      await renderAll();
+    }
+
+    function changeBillMonth(month) {
+      if (!month) return;
+      selectedBillMonth = month;
+      const formMonth = document.getElementById("billFormMonth");
+      if (formMonth) formMonth.value = selectedBillMonth;
+      renderBills();
+    }
+
+    async function renderBills(){
+      const monthInput = document.getElementById("billMonth");
+      const formMonth = document.getElementById("billFormMonth");
+
+      if (monthInput && !monthInput.value) monthInput.value = selectedBillMonth;
+      if (formMonth && !formMonth.value) formMonth.value = selectedBillMonth;
+
+      const bills = await request("/api/bills?month_ref=" + encodeURIComponent(selectedBillMonth));
+      const summary = await request("/api/bills/summary?month_ref=" + encodeURIComponent(selectedBillMonth));
+
+      document.getElementById("billSummaryTotal").textContent = money(summary.total);
+      document.getElementById("billSummaryPaid").textContent = money(summary.paid_total);
+      document.getElementById("billSummaryRemaining").textContent = money(summary.remaining_total);
+      document.getElementById("billSummaryCount").textContent = `${summary.paid_count}/${summary.bill_count}`;
+
+      const tbody = document.getElementById("billsTable");
+      if (!bills.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="p-6 text-center text-slate-400">
+              Nenhuma conta cadastrada para ${selectedBillMonth}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = bills.map(i => `
+        <tr class="border-b border-slate-800">
+          <td class="p-4"><strong>${safe(i.name)}</strong><p class="text-xs text-slate-500">${i.fixed ? "Fixa" : "Variável"}</p></td>
+          <td class="p-4"><input type="month" value="${i.month_ref || selectedBillMonth}" onchange="updateBill(${i.id},{month_ref:this.value})" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></td>
+          <td class="p-4"><input type="number" step="0.01" value="${i.value}" onchange="updateBill(${i.id},{value:Number(this.value)})" class="w-32 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></td>
+          <td class="p-4"><input type="text" inputmode="numeric" maxlength="10" value="${i.due || ""}" oninput="maskDate(this)" onchange="updateBill(${i.id},{due:this.value})" placeholder="dd/mm/aaaa" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700"></td>
+          <td class="p-4"><button onclick="updateBill(${i.id},{paid:${i.paid ? "false" : "true"}})" class="px-4 py-2 rounded-xl font-bold ${i.paid ? "bg-emerald-400 text-slate-950" : "bg-slate-800"}">${i.paid ? "Pago" : "Pendente"}</button></td>
+          <td class="p-4"><button onclick="deleteBill(${i.id})" class="px-4 py-2 rounded-xl bg-red-500/10 text-red-300">🗑️</button></td>
+        </tr>`).join("");
+    }
+
+    async function addBill(e){
+      e.preventDefault();
+
+      const monthRef = document.getElementById("billFormMonth").value || selectedBillMonth;
+
+      await request("/api/bills", { method:"POST", body:JSON.stringify({
+        name:document.getElementById("billName").value,
+        value:Number(document.getElementById("billValue").value || 0),
+        due:document.getElementById("billDue").value,
+        month_ref: monthRef
+      })});
+
+      selectedBillMonth = monthRef;
+      const monthInput = document.getElementById("billMonth");
+      if (monthInput) monthInput.value = selectedBillMonth;
+
+      e.target.reset();
+      document.getElementById("billFormMonth").value = selectedBillMonth;
+
+      await renderAll();
+    }
+
+    async function updateBill(id,payload){
+      await request("/api/bills/"+id,{method:"PATCH",body:JSON.stringify(payload)});
+      await renderAll();
+    }
+
+    async function deleteBill(id){
+      if(!confirm("Apagar esta conta?")) return;
+      await request("/api/bills/"+id,{method:"DELETE"});
+      await renderAll();
+    }
+
+    async function closeBillMonth(){
+      const ok = confirm(`Memorizar todas as contas de ${selectedBillMonth}? Depois você poderá consultar esse mês no histórico.`);
+      if(!ok) return;
+
+      try {
+        const data = await request("/api/bills/close-month", {
+          method:"POST",
+          body:JSON.stringify({month_ref:selectedBillMonth})
+        });
+
+        alert(`Mês memorizado com sucesso!
+Total: ${money(data.total)}
+Falta pagar: ${money(data.remaining_total)}`);
+        await renderBillHistory();
+      } catch(e) {
+        alert(e.message);
+      }
+    }
+
+    async function renderBillHistory(){
+      const list = document.getElementById("billHistoryList");
+      const detail = document.getElementById("billHistoryDetail");
+
+      if (!list) return;
+
+      const history = await request("/api/bills/history");
+      detail.innerHTML = "";
+
+      if(!history.length){
+        list.innerHTML = `<div class="rounded-2xl bg-slate-900 border border-slate-700 p-4 text-slate-400">Nenhum mês memorizado ainda.</div>`;
+        return;
+      }
+
+      list.innerHTML = history.map(h => `
+        <div class="rounded-2xl bg-slate-900 border border-slate-700 p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+          <div>
+            <strong>${safe(h.title)}</strong>
+            <p class="text-sm text-slate-400">
+              Total: ${money(h.total)} • Pago: ${money(h.paid_total)} • Falta: ${money(h.remaining_total)} • ${h.paid_count}/${h.bill_count} pagas
+            </p>
+            <p class="text-xs text-slate-500">Memorizado em: ${new Date(h.closed_at).toLocaleString("pt-BR")}</p>
+          </div>
+          <button onclick="openBillHistory(${h.id})" class="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold">Abrir mês</button>
+        </div>
+      `).join("");
+    }
+
+    async function openBillHistory(id){
+      const data = await request("/api/bills/history/" + id);
+      const detail = document.getElementById("billHistoryDetail");
+
+      detail.innerHTML = `
+        <div class="rounded-3xl bg-slate-900 border border-cyan-300/20 p-5">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
+            <div>
+              <h4 class="text-xl font-black">${safe(data.title)}</h4>
+              <p class="text-sm text-slate-400">
+                Total: ${money(data.total)} • Pago: ${money(data.paid_total)} • Falta: ${money(data.remaining_total)}
+              </p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left">
+              <thead class="bg-slate-950">
+                <tr>
+                  <th class="p-3">Conta</th>
+                  <th class="p-3">Valor</th>
+                  <th class="p-3">Vencimento</th>
+                  <th class="p-3">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.bills.map(i => `
+                  <tr class="border-b border-slate-800">
+                    <td class="p-3">${safe(i.name)}</td>
+                    <td class="p-3">${money(i.value)}</td>
+                    <td class="p-3">${i.due || "-"}</td>
+                    <td class="p-3">${i.paid ? "Pago" : "Pendente"}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function setShopTab(tab){ shopTab = tab; await renderShopping(); }
+
+    
+async function renderShoppingSummary(){
+      const summary = await request("/api/shopping/summary");
+
+      const all = document.getElementById("shopSummaryAll");
+      if (!all) return;
+
+      document.getElementById("shopSummaryAll").textContent = money(summary.total_all);
+      document.getElementById("shopSummaryStock").textContent = money(summary.total_stock);
+      document.getElementById("shopSummaryConsumed").textContent = money(summary.total_consumed);
+      document.getElementById("shopSummaryCount").textContent = summary.item_count;
+    }
+
+    async function searchPriceAgent(showAlert){
+      const input = document.getElementById("shopName");
+      const valueInput = document.getElementById("shopValue");
+      const box = document.getElementById("priceAgentBox");
+
+      if (!input || !valueInput || !box) return;
+
+      const name = input.value.trim();
+
+      if (!name) {
+        if (showAlert) alert("Digite o nome do produto primeiro.");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      box.innerHTML = `<p class="text-slate-300">🔎 Agente consultando preço variável de <strong>${safe(name)}</strong> na internet...</p>`;
+
+      try {
+        const data = await request("/api/shopping/price-suggest?name=" + encodeURIComponent(name));
+        valueInput.value = data.suggested_price;
+
+        box.innerHTML = `
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <div>
+              <h3 class="text-xl font-black text-emerald-300">Preço sugerido: ${money(data.suggested_price)}</h3>
+              <p class="text-sm text-slate-400">Fonte: ${safe(data.source)} • faixa encontrada: ${money(data.min_price)} até ${money(data.max_price)}</p>
+              <p class="text-xs text-slate-500 mt-1">Esse valor é uma estimativa automática. Você pode alterar manualmente antes de adicionar.</p>
+            </div>
+            <button onclick="document.getElementById('priceAgentBox').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">Fechar</button>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-3 mt-4">
+            ${data.products.map(p => `
+              <a href="${safe(p.link)}" target="_blank" class="rounded-2xl bg-slate-900 border border-slate-700 p-4 hover:border-emerald-300/50">
+                <strong>${safe(p.title)}</strong>
+                <p class="text-emerald-300 mt-1">${money(p.price)}</p>
+              </a>
+            `).join("")}
+          </div>
+        `;
+      } catch(e) {
+        box.innerHTML = `
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+            <p class="text-amber-300">⚠️ ${safe(e.message)}</p>
+            <button onclick="document.getElementById('priceAgentBox').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">Fechar</button>
+          </div>
+        `;
+      }
+    }
+
+    async function renderShopping(){
+      await renderShoppingSummary();
+      const items = await request("/api/shopping?status=" + shopTab);
+      const box = document.getElementById("shoppingList");
+      if(!items.length){ box.innerHTML = `<div class="glass rounded-3xl p-5 text-slate-400">Nenhum item encontrado.</div>`; return; }
+      box.innerHTML = items.map(i => `
+        <div class="glass rounded-3xl p-5">
+          <div class="flex justify-between"><div><h3 class="text-xl font-black">${safe(i.name)}</h3><p class="text-slate-400">Qtd: ${safe(i.qty)}</p><p class="text-cyan-300">${money(i.value)}</p></div><div class="text-4xl">${shopTab === "stock" ? "📦" : "🔥"}</div></div>
+          <div class="grid grid-cols-3 gap-2 mt-5">
+            ${shopTab === "stock" ? `<button onclick="consumeItem(${i.id})" class="px-3 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold">Gasto</button>` : `<button onclick="restoreItem(${i.id})" class="px-3 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold">Voltar</button>`}
+            <button onclick="editShopping(${i.id}, '${safe(i.name)}', '${safe(i.qty)}', ${i.value})" class="px-3 py-2 rounded-xl bg-slate-800">✏️</button>
+            <button onclick="deleteShopping(${i.id})" class="px-3 py-2 rounded-xl bg-red-500/10 text-red-300">🗑️</button>
+          </div>
+        </div>`).join("");
+    }
+
+    async function addShopping(e){
+      e.preventDefault();
+      await request("/api/shopping", { method:"POST", body:JSON.stringify({
+        name:document.getElementById("shopName").value,
+        qty:document.getElementById("shopQty").value,
+        value:Number(document.getElementById("shopValue").value || 0)
+      })});
+      e.target.reset();
+      shopTab = "stock";
+      await renderAll();
+    }
+
+    async function consumeItem(id){ await request(`/api/shopping/${id}/consume`,{method:"POST"}); await renderAll(); }
+    async function restoreItem(id){ await request(`/api/shopping/${id}/restore`,{method:"POST"}); await renderAll(); }
+    async function deleteShopping(id){ await request(`/api/shopping/${id}`,{method:"DELETE"}); await renderAll(); }
+
+    async function editShopping(id,name,qty,value){
+      const newName = prompt("Nome:", name); if(!newName) return;
+      const newQty = prompt("Quantidade:", qty); if(!newQty) return;
+      const newValue = Number(prompt("Valor:", value) || 0);
+      await request(`/api/shopping/${id}`, { method:"PATCH", body:JSON.stringify({name:newName, qty:newQty, value:newValue}) });
+      await renderAll();
+    }
+
+    async function saveMonthBase(){
+      const data = await request("/api/shopping/save-month-base", { method:"POST" });
+      alert(`Base salva com ${data.items_saved} itens.`);
+      await renderAll();
+    }
+
+    async function renderSuggestions(){
+      const suggestions = await request("/api/shopping/suggestions");
+      const box = document.getElementById("shoppingList");
+      box.innerHTML = suggestions.length
+        ? suggestions.map(i => `<div class="glass rounded-3xl p-5 border border-cyan-300/20"><h3 class="text-xl font-black">${safe(i.name)}</h3><p class="text-slate-400 mt-2">${safe(i.reason)}</p></div>`).join("")
+        : `<div class="glass rounded-3xl p-5 text-slate-400">Nenhuma sugestão ainda.</div>`;
+    }
+
+    async function renderWishlist(){
+      const wishlist = await request("/api/wishlist?status=wishlist");
+      const achievements = await request("/api/wishlist?status=achieved");
+      const wishBox = document.getElementById("wishList");
+      const achBox = document.getElementById("achievements");
+
+      wishBox.innerHTML = wishlist.length ? wishlist.map(i => `
+        <div class="rounded-3xl bg-slate-900 border border-slate-700 p-5">
+          <h3 class="text-xl font-black">${safe(i.name)}</h3><p class="text-cyan-300">${money(i.value)}</p>
+          ${i.link ? `<a href="${safe(i.link)}" target="_blank" class="text-purple-300 text-sm">Abrir produto</a>` : ""}
+          <div class="grid grid-cols-2 gap-2 mt-4"><button onclick="buyWish(${i.id})" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-purple-500 text-slate-950 font-black">Já Comprei!</button><button onclick="deleteWish(${i.id})" class="px-4 py-3 rounded-2xl bg-red-500/10 text-red-300">🗑️</button></div>
+        </div>`).join("") : `<p class="text-slate-400">Nenhum item na wishlist.</p>`;
+
+      achBox.innerHTML = achievements.length ? achievements.map(i => `
+        <div class="rounded-3xl bg-gradient-to-br from-cyan-400/15 to-purple-500/15 border border-cyan-300/20 p-5">
+          <div class="text-4xl mb-3">🏆</div><h3 class="text-xl font-black">${safe(i.name)}</h3><p class="text-slate-400">${money(i.value)}</p>
+        </div>`).join("") : `<p class="text-slate-400">Nenhuma conquista ainda.</p>`;
+    }
+
+    async function addWish(e){
+      e.preventDefault();
+      await request("/api/wishlist", { method:"POST", body:JSON.stringify({
+        name:document.getElementById("wishName").value,
+        value:Number(document.getElementById("wishValue").value || 0),
+        link:document.getElementById("wishLink").value
+      })});
+      e.target.reset();
+      await renderAll();
+    }
+
+    async function buyWish(id){ await request(`/api/wishlist/${id}/buy`,{method:"POST"}); confetti(); await renderAll(); }
+    async function deleteWish(id){ await request(`/api/wishlist/${id}`,{method:"DELETE"}); await renderAll(); }
+
+    function confetti(){
+      const colors=["#22d3ee","#a855f7","#facc15","#34d399","#fb7185"];
+      for(let i=0;i<80;i++){
+        const p=document.createElement("div");
+        p.className="confetti";
+        p.style.left=Math.random()*100+"vw";
+        p.style.background=colors[Math.floor(Math.random()*colors.length)];
+        p.style.animationDelay=Math.random()*.7+"s";
+        document.body.appendChild(p);
+        setTimeout(()=>p.remove(),2200);
+      }
+    }
+
+    
+async function loadTodayRecipes(){
+      const box = document.getElementById("recipeList");
+      const label = document.getElementById("recipeDayLabel");
+      if (!box) return;
+
+      box.innerHTML = `<div class="glass rounded-3xl p-5 text-slate-300">🧠 Gerando ou carregando receitas de hoje...</div>`;
+
+      try {
+        const data = await request("/api/recipes/today");
+        if (label) {
+          label.textContent = data.generated_now ? `Gerado agora: ${data.plan_date}` : `Memorizado: ${data.plan_date}`;
+        }
+        renderRecipeCards(data.recipes, box);
+        await loadRecipeHistory();
+      } catch(e) {
+        box.innerHTML = `<div class="glass rounded-3xl p-5 text-red-300">${safe(e.message)}</div>`;
+      }
+    }
+
+    async function regenerateRecipes(){
+      const ok = confirm("Gerar novas receitas para hoje usando o estoque atual?");
+      if (!ok) return;
+
+      const box = document.getElementById("recipeList");
+      if (box) box.innerHTML = `<div class="glass rounded-3xl p-5 text-slate-300">🧠 Recalculando cardápio com o estoque atual...</div>`;
+
+      try {
+        const data = await request("/api/recipes/regenerate", {method:"POST"});
+        renderRecipeCards(data.recipes, document.getElementById("recipeList"));
+        await loadRecipeHistory();
+      } catch(e) {
+        alert(e.message);
+      }
+    }
+
+    function renderRecipeCards(recipes, box){
+      if (!box) return;
+
+      if (!recipes || !recipes.length) {
+        box.innerHTML = `<div class="glass rounded-3xl p-5 text-slate-400">Nenhuma receita encontrada.</div>`;
+        return;
+      }
+
+      box.innerHTML = recipes.map((r, index) => `
+        <div class="glass rounded-3xl p-5 border border-cyan-300/20">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs text-slate-500">Receita ${index + 1} • ${safe(r.source || "local")}</p>
+              <h3 class="text-2xl font-black mt-1">${safe(r.title)}</h3>
+            </div>
+            <div class="text-4xl">🍲</div>
+          </div>
+
+          <div class="mt-4 rounded-2xl bg-slate-950 border border-slate-700 p-4">
+            <p class="text-sm text-slate-400 mb-1">Ingredientes</p>
+            <p>${safe(r.ingredients)}</p>
+          </div>
+
+          <div class="mt-3 rounded-2xl bg-slate-950 border border-slate-700 p-4">
+            <p class="text-sm text-slate-400 mb-1">Preparo</p>
+            <p>${safe(r.instructions)}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function loadRecipeHistory(){
+      const box = document.getElementById("recipeHistory");
+      if (!box) return;
+
+      const history = await request("/api/recipes/history");
+
+      if (!history.length) {
+        box.innerHTML = `<div class="rounded-2xl bg-slate-900 border border-slate-700 p-4 text-slate-400">Nenhum cardápio anterior ainda.</div>`;
+        return;
+      }
+
+      box.innerHTML = history.map(h => `
+        <div class="rounded-2xl bg-slate-900 border border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <strong>${safe(h.plan_date)}</strong>
+            <p class="text-sm text-slate-400">${h.recipe_count} receitas geradas</p>
+          </div>
+          <button onclick="openRecipeHistory('${safe(h.plan_date)}')" class="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold">Abrir</button>
+        </div>
+      `).join("");
+    }
+
+    async function openRecipeHistory(planDate){
+      const data = await request("/api/recipes/by-date/" + encodeURIComponent(planDate));
+      const detail = document.getElementById("recipeHistoryDetail");
+      if (!detail) return;
+
+      detail.innerHTML = `
+        <div class="rounded-3xl bg-slate-900 border border-purple-400/20 p-5">
+          <h4 class="text-xl font-black mb-4">Cardápio de ${safe(planDate)}</h4>
+          <div id="oldRecipeCards" class="grid grid-cols-1 xl:grid-cols-2 gap-4"></div>
+        </div>
+      `;
+
+      renderRecipeCards(data.recipes, document.getElementById("oldRecipeCards"));
+    }
+
+    async function renderBrainStatus(){
+      const box = document.getElementById("brainStatus");
+      if (!box) return;
+
+      try {
+        const data = await request("/api/ai/status");
+        box.innerHTML = `
+          <p class="${data.ollama_online ? "text-emerald-300" : "text-amber-300"} font-bold">
+            ${data.ollama_online ? "✅ Ollama conectado" : "⚠️ Ollama não detectado"}
+          </p>
+          <p class="text-sm text-slate-400 mt-2">${safe(data.message)}</p>
+          <p class="text-xs text-slate-500 mt-2">Modelo padrão: ${safe(data.default_model)}</p>
+        `;
+      } catch(e) {
+        box.innerHTML = `<p class="text-red-300">${safe(e.message)}</p>`;
+      }
+    }
+
+    async function loadBrainAdvice(){
+      const box = document.getElementById("brainAdvice");
+      if (!box) return;
+
+      box.textContent = "🧠 Analisando suas contas, receitas e compras...";
+
+      try {
+        const data = await request("/api/ai/advice");
+        box.textContent = data.advice;
+        await renderBrainStatus();
+      } catch(e) {
+        box.textContent = "Erro ao analisar: " + e.message;
+      }
+    }
+
+    
+    boot();
+  </script>
+</body>
+</html>
